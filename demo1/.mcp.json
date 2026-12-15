@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "yc": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "..", "--env-file", ".env", "python", "mcp_server.py"]
+    }
+  }
+}

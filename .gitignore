@@ -5,3 +5,10 @@ __pycache__/
 .pytest_cache/
 review_queue.jsonl
 runs/
+
+# Generated locally from the unlicensed YC mirror: holds company descriptions, never commit
+data/raw/
+data/companies.db
+data/live_profiles.json
+data/scores_cache.json
+demo1/companies.csv

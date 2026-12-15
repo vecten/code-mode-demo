@@ -1,0 +1,232 @@
+{
+ "task": "first 300 of demo1/companies.csv scored for 'AI infrastructure'; top 20; 10 best live",
+ "label": "AI infrastructure",
+ "question": "Does this company operate in or build AI infrastructure?",
+ "scored": 300,
+ "wall_seconds": 6.02,
+ "computed_at": "2026-12-15T17:16:02+00:00",
+ "top": [
+  {
+   "rank": 1,
+   "id": "dreamscale-labs",
+   "name": "Dreamscale Labs",
+   "website": "https://dreamscalelabs.com",
+   "score": 0.97,
+   "site_status": "redirected"
+  },
+  {
+   "rank": 2,
+   "id": "tinfoil",
+   "name": "Tinfoil",
+   "website": "https://tinfoil.sh",
+   "score": 0.97,
+   "site_status": "live"
+  },
+  {
+   "rank": 3,
+   "id": "characterquilt",
+   "name": "CharacterQuilt",
+   "website": "https://characterquilt.com",
+   "score": 0.96,
+   "site_status": "live"
+  },
+  {
+   "rank": 4,
+   "id": "urbankisaan",
+   "name": "UrbanKisaan",
+   "website": "https://www.urbankisaan.com",
+   "score": 0.96,
+   "site_status": "live"
+  },
+  {
+   "rank": 5,
+   "id": "consus",
+   "name": "Consus",
+   "website": "https://www.consus.io",
+   "score": 0.95,
+   "site_status": "live"
+  },
+  {
+   "rank": 6,
+   "id": "twentytwo",
+   "name": "TwentyTwo",
+   "website": "https://twentytwo.bio/",
+   "score": 0.94,
+   "site_status": "dead"
+  },
+  {
+   "rank": 7,
+   "id": "the-token-company",
+   "name": "The Token Company",
+   "website": "https://thetokencompany.com",
+   "score": 0.94,
+   "site_status": "live"
+  },
+  {
+   "rank": 8,
+   "id": "cinder-2",
+   "name": "Cinder",
+   "website": "https://cinder.ai",
+   "score": 0.94,
+   "site_status": "live"
+  },
+  {
+   "rank": 9,
+   "id": "glen",
+   "name": "Glen",
+   "website": "https://www.tryglen.com/",
+   "score": 0.93,
+   "site_status": "dead"
+  },
+  {
+   "rank": 10,
+   "id": "o11",
+   "name": "o11",
+   "website": "https://o11.ai",
+   "score": 0.91,
+   "site_status": "live"
+  },
+  {
+   "rank": 11,
+   "id": "invertix",
+   "name": "Invertix",
+   "website": "https://www.invertix.ai",
+   "score": 0.91,
+   "site_status": "live"
+  },
+  {
+   "rank": 12,
+   "id": "qlo",
+   "name": "Qlo",
+   "website": "https://www.getqlo.com/",
+   "score": 0.89,
+   "site_status": "live"
+  },
+  {
+   "rank": 13,
+   "id": "hebbian-robotics",
+   "name": "Hebbian Robotics",
+   "website": "https://hebbianrobotics.com/",
+   "score": 0.87,
+   "site_status": "live"
+  },
+  {
+   "rank": 14,
+   "id": "sensei",
+   "name": "Sensei",
+   "website": "https://senseirobotics.com",
+   "score": 0.86,
+   "site_status": "live"
+  },
+  {
+   "rank": 15,
+   "id": "hamming-ai",
+   "name": "Hamming AI",
+   "website": "https://hamming.ai/",
+   "score": 0.8,
+   "site_status": "live"
+  },
+  {
+   "rank": 16,
+   "id": "overview",
+   "name": "Overview",
+   "website": "https://overview.ai",
+   "score": 0.78,
+   "site_status": "live"
+  },
+  {
+   "rank": 17,
+   "id": "the-context-company",
+   "name": "The Context Company",
+   "website": "https://www.thecontextcompany.com",
+   "score": 0.76,
+   "site_status": "live"
+  },
+  {
+   "rank": 18,
+   "id": "callab-ai",
+   "name": "Callab AI",
+   "website": "https://callab.ai",
+   "score": 0.75,
+   "site_status": "live"
+  },
+  {
+   "rank": 19,
+   "id": "degla-inc",
+   "name": "Degla Inc",
+   "website": "https://degla.ai",
+   "score": 0.72,
+   "site_status": "live"
+  },
+  {
+   "rank": 20,
+   "id": "tokenless",
+   "name": "Tokenless",
+   "website": "https://usetokenless.com",
+   "score": 0.71,
+   "site_status": "live"
+  }
+ ],
+ "answer": [
+  {
+   "name": "Tinfoil",
+   "id": "tinfoil",
+   "score": 0.97,
+   "site_status": "live"
+  },
+  {
+   "name": "CharacterQuilt",
+   "id": "characterquilt",
+   "score": 0.96,
+   "site_status": "live"
+  },
+  {
+   "name": "UrbanKisaan",
+   "id": "urbankisaan",
+   "score": 0.96,
+   "site_status": "live"
+  },
+  {
+   "name": "Consus",
+   "id": "consus",
+   "score": 0.95,
+   "site_status": "live"
+  },
+  {
+   "name": "The Token Company",
+   "id": "the-token-company",
+   "score": 0.94,
+   "site_status": "live"
+  },
+  {
+   "name": "Cinder",
+   "id": "cinder-2",
+   "score": 0.94,
+   "site_status": "live"
+  },
+  {
+   "name": "o11",
+   "id": "o11",
+   "score": 0.91,
+   "site_status": "live"
+  },
+  {
+   "name": "Invertix",
+   "id": "invertix",
+   "score": 0.91,
+   "site_status": "live"
+  },
+  {
+   "name": "Qlo",
+   "id": "qlo",
+   "score": 0.89,
+   "site_status": "live"
+  },
+  {
+   "name": "Hebbian Robotics",
+   "id": "hebbian-robotics",
+   "score": 0.87,
+   "site_status": "live"
+  }
+ ]
+}
