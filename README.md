@@ -35,3 +35,14 @@ Step 3 uses the cached scores and makes sure at least 3 of the top 20 are not li
 
 Jev is not fully deterministic: across runs about half the scores move, by up to 0.06, so ranks near the top-20
 and top-10 cut-offs can swap. Compare an answer with the ground truth by set overlap, not exact order.
+
+## Running demo 1
+
+Do not start Claude Code inside the repo's `demo1/`: from there a session can `cd ..` and read the answer
+(`measure/ground_truth_demo1.json`), the tool code or `.env`. A check run did exactly that. Stage the folder
+outside the repo instead:
+
+    uv run python measure/stage_demo1.py            # writes ~/yc-scoring/{companies.csv,.mcp.json}
+    cd ~/yc-scoring && CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude --permission-mode auto --model claude-opus-5-5
+
+`measure/claude_sessions.py` flags any run whose tool inputs touch the repo, so a run that peeked is visible in the results.
