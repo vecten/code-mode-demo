@@ -44,8 +44,9 @@ def test_basic_tool_calls():
     assert s.top_level_tool_calls == 3
     assert s.nested_tool_calls == 0
     assert s.tool_calls == 3
-    assert s.mcp_tool_calls == 1
-    assert s.tools == {"Bash": 2, "mcp__srv__do": 1}
+    assert (s.mcp_top, s.mcp_nested) == (1, 0)
+    assert s.tools_top == {"Bash": 2, "mcp__srv__do": 1}
+    assert s.leaks == 0
 
 
 def test_basic_tokens_summed_once_per_message_id():
@@ -69,44 +70,70 @@ def test_basic_timestamps_wall_time_and_models():
 def test_include_sidechains_adds_sidechain_records_and_subagent_files():
     s = cs.summarize_file(BASIC, include_sidechains=True)
     assert s.model_turns == 5
-    assert s.tools == {"Bash": 2, "mcp__srv__do": 1, "Read": 1, "Grep": 1}
+    assert s.tools_top == {"Bash": 2, "mcp__srv__do": 1, "Read": 1, "Grep": 1}
     assert s.input_tokens == 15 + 1 + 7
     assert s.output_tokens == 55 + 1 + 9
 
 
 # --- code mode -------------------------------------------------------------
+# sess-codemode.jsonl mirrors a real Code Mode transcript (Claude Code
+# 2.1.341): the model calls REPL / Poll; calls made inside the script are
+# isVirtual assistant records (model <synthetic>, zero usage) plus isVirtual
+# user results; api-request-blob records repeat the REPL/Poll blocks.
 
 
-def test_codemode_nested_calls_all_forms_deduped():
+def test_codemode_turns_exclude_virtual_and_synthetic_records():
     s = cs.summarize_file(CODEMODE)
-    assert s.top_level_tool_calls == 1  # the Code call
-    # n_1, n_2 (caller), n_3 (parentToolUseID), n_4 + unnamed Bash (toolUseResult)
-    assert s.nested_tool_calls == 5
-    assert s.tool_calls == 6
-    assert s.mcp_tool_calls == 3
-    assert s.tools == {
-        "Code": 1,
-        "mcp__srv__list": 1,
-        "mcp__srv__get": 2,
-        "Read": 1,
-        "Bash": 1,
-    }
+    assert s.model_turns == 3
+    assert s.models == ["claude-opus-5-5"]
+    assert (s.input_tokens, s.cache_creation_input_tokens) == (6, 1250)
+    assert (s.cache_read_input_tokens, s.output_tokens) == (2200, 80)
+    # first real user message 10:00:00 -> last real assistant message 10:00:08
+    assert s.wall_seconds == 8.0
 
 
-def test_codemode_nested_records_are_not_model_turns():
+def test_codemode_top_level_calls_are_model_calls_only():
     s = cs.summarize_file(CODEMODE)
-    assert s.model_turns == 2
-    assert (s.input_tokens, s.cache_creation_input_tokens) == (6, 200)
-    assert (s.cache_read_input_tokens, s.output_tokens) == (200, 50)
-    assert s.wall_seconds == 9.5
+    # api-request-blob copies of REPL/Poll are not counted again.
+    assert s.tools_top == {"REPL": 2, "Poll": 1}
+    assert s.top_level_tool_calls == 3
+    assert s.mcp_top == 0
 
 
-def test_code_tool_name_is_configurable():
-    # If "Code" is not a Code Mode tool, forms 2 and 3 no longer apply; form 1
-    # (non-direct caller) still does.
-    s = cs.summarize_file(CODEMODE, code_tools=["SomethingElse"])
-    assert s.top_level_tool_calls == 1
-    assert s.nested_tool_calls == 2
+def test_codemode_nested_calls_are_virtual_records():
+    s = cs.summarize_file(CODEMODE)
+    assert s.tools_nested == {"Bash": 1, "Read": 1, "searchTools": 1, "mcp__yc__score": 3}
+    assert s.nested_tool_calls == 6
+    assert s.mcp_nested == 3
+    assert s.tool_calls == 9
+
+
+def test_codemode_leaks():
+    s = cs.summarize_file(CODEMODE)
+    # The REPL code and the nested Bash both read measure/ground_truth.py.
+    # The nested Read of a file inside the session cwd is not a leak.
+    assert s.leak_calls == [
+        {"tool": "REPL", "nested": False, "patterns": ["ground_truth"]},
+        {"tool": "Bash", "nested": True, "patterns": ["ground_truth"]},
+    ]
+    assert s.leaks == 2
+
+
+def test_custom_leak_patterns():
+    s = cs.summarize_file(CODEMODE, leak_patterns=["companies.csv"])
+    assert [c["tool"] for c in s.leak_calls] == ["Read"]
+
+
+def test_find_leaks_repo_path_and_cwd():
+    repo = "/work/repo"
+    cwd = "/work/repo/demo1"
+    assert cs.find_leaks('{"p": "/work/repo/demo1/a.csv"}', [repo], cwd) == []
+    assert cs.find_leaks('{"p": "/work/repo/demo1"}', [repo], cwd) == []
+    assert cs.find_leaks('{"p": "/work/repo/measure/x.py"}', [repo], cwd) == [repo]
+    assert cs.find_leaks('{"p": "/work/repo/demo10/x"}', [repo], cwd) == [repo]
+    # Without a cwd any mention counts.
+    assert cs.find_leaks('{"p": "/work/repo/demo1/a.csv"}', [repo], None) == [repo]
+    assert cs.find_leaks("cat .env", [".env", "tagreview"], cwd) == [".env"]
 
 
 # --- path resolution -------------------------------------------------------
@@ -137,7 +164,10 @@ def test_cli_json_with_labels():
     data = json.loads(run_cli(BASIC, CODEMODE, "--json", "--label", "A1=sess-basic",
                               "--label", "C1=sess-codemode"))
     assert [d["label"] for d in data] == ["A1", "C1"]
-    assert data[1]["nested_tool_calls"] == 5
+    assert data[1]["nested_tool_calls"] == 6
+    assert data[1]["mcp_nested"] == 3
+    assert data[1]["leaks"] == 2
+    assert data[1]["leak_calls"][1] == {"tool": "Bash", "nested": True, "patterns": ["ground_truth"]}
     assert data[0]["total_input_tokens"] == 3465
 
 
@@ -145,7 +175,10 @@ def test_cli_csv():
     rows = list(csv.DictReader(io.StringIO(run_cli(BASIC, CODEMODE, "--csv"))))
     assert rows[0]["session_id"] == "sess-basic"
     assert rows[0]["model_turns"] == "3"
-    assert rows[1]["tools_by_name"] == "Bash=1;Code=1;Read=1;mcp__srv__get=2;mcp__srv__list=1"
+    assert rows[1]["tools_top"] == "REPL=2;Poll=1"
+    assert rows[1]["tools_nested"] == "mcp__yc__score=3;Bash=1;Read=1;searchTools=1"
+    assert rows[1]["leaks"] == "2"
+    assert rows[1]["leak_tools"] == "REPL:ground_truth;Bash(nested):ground_truth"
 
 
 def test_cli_table():
