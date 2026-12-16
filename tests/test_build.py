@@ -20,7 +20,7 @@ def fixture(n=60):
         if i == 7:
             continue  # no site data -> dropped
         sites[cid] = {'slug': cid, 'website': '' if i == 8 else f'https://www.company{i}.com/',
-                       'status': {3: 'Inactive', 4: 'Acquired'}.get(i, 'Active'),
+                       'status': {3: 'Inactive', 4: 'Acquired', 6: 'Inactive'}.get(i, 'Active'),
                        'launched_at': int(datetime(2019, 6, 1, tzinfo=timezone.utc).timestamp())}
     return slugs, profiles, sites
 
@@ -48,9 +48,10 @@ def test_drifts_are_planted_on_matching_tags():
     profiles = build.build_profiles(rows)
     by_id = {r['id']: r for r in rows}
     drifted = [cid for cid, p in profiles.items() if p['current_description'] != by_id[cid]['description']]
-    assert len(drifted) == len(build.DRIFTS)
-    assert sum(by_id[c]['tag'] == 'Fintech' for c in drifted) == 5
-    assert all(profiles[c]['site_status'] == 'live' for c in drifted)
+    assert len(drifted) == len(build.DRIFTS) + 1 == build.N_DRIFTS
+    assert sum(by_id[c]['tag'] == 'Fintech' for c in drifted) == 6
+    dead = [c for c in drifted if profiles[c]['site_status'] != 'live']
+    assert len(dead) == 1 and by_id[dead[0]]['tag'] == 'Fintech' and profiles[dead[0]]['site_status'] == 'dead'
 
 
 def test_build_is_deterministic(tmp_path):

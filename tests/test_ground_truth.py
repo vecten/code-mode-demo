@@ -36,3 +36,35 @@ def test_score_all_is_bounded(monkeypatch):
     scores = asyncio.run(ground_truth.score_all(rows(50), 'AI infrastructure', concurrency=7))
     assert scores['c42'] == 0.42 and len(scores) == 50
     assert peak == 7
+
+
+def test_stale_review_skips_dead_and_proposes_changed_labels():
+    companies = [
+        {'id': 'a', 'name': 'A', 'website': 'a', 'description': 'old', 'tag': 'Fintech', 'tagged_at': '2023-01-01'},  # drifted, live
+        {'id': 'b', 'name': 'B', 'website': 'b', 'description': 'old', 'tag': 'Fintech', 'tagged_at': '2023-01-01'},  # drifted, dead
+        {'id': 'c', 'name': 'C', 'website': 'c', 'description': 'same', 'tag': 'B2B', 'tagged_at': '2023-01-01'},  # unchanged
+        {'id': 'd', 'name': 'D', 'website': 'd', 'description': 'old', 'tag': 'B2B', 'tagged_at': '2026-06-01'},  # fresh tag
+        {'id': 'e', 'name': 'E', 'website': 'e', 'description': 'old', 'tag': 'B2B', 'tagged_at': '2024-01-01'},  # acquired
+    ]
+    live = {'a': 'new', 'b': 'new', 'c': 'same', 'd': 'new', 'e': 'new'}
+    status = {'a': 'live', 'b': 'dead', 'c': 'live', 'd': 'live', 'e': 'redirected'}
+    profile_of = lambda cid: {'current_description': live[cid]}  # noqa: E731
+    status_of = lambda url: {'status': status[url]}  # noqa: E731
+    cutoff = ground_truth.stale_cutoff()
+    assert cutoff == '2025-12-01'
+    changed = ground_truth.changed_live(companies, profile_of, status_of, cutoff)
+    assert changed == {'a': 'new'}
+    out = ground_truth.review(companies, profile_of, status_of, {'a': {'label': 'Artificial Intelligence', 'confidence': 0.9}}, cutoff)
+    assert [p['id'] for p in out['proposals']] == ['a']
+    assert [d['id'] for d in out['dead']] == ['b'] and [d['id'] for d in out['redirected']] == ['e']
+    assert out['stale'] == 4
+
+
+def test_demo2_check_compares_proposals_and_dead_names():
+    import demo2_runs
+
+    truth = {'run_a': {'proposals': [{'id': 'a'}, {'id': 'b'}], 'dead': [{'id': 'jabu', 'name': 'JABU'}, {'id': 'toko', 'name': 'Toko'}]}}
+    run = {'proposals': [{'company_id': 'a'}, {'company_id': 'b'}], 'output': 'Dead: JABU (gojabu.com).'}
+    assert demo2_runs.check(run, truth) == {'proposals_match': True, 'extra': [], 'missing': [], 'dead_named': 1, 'dead_total': 2}
+    run['proposals'].append({'company_id': 'c'})
+    assert demo2_runs.check(run, truth)['extra'] == ['c']

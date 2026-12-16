@@ -1,0 +1,207 @@
+{
+ "snapshot_date": "2026-12-01",
+ "stale_before": "2025-12-01",
+ "computed_at": "2026-12-16T14:59:40+00:00",
+ "run_a": {
+  "proposals": [
+   {
+    "id": "axel-travel",
+    "name": "Axel Travel",
+    "tag": "Consumer",
+    "label": "Artificial Intelligence",
+    "confidence": 0.56
+   },
+   {
+    "id": "kosh",
+    "name": "Kosh",
+    "tag": "Fintech",
+    "label": "Artificial Intelligence",
+    "confidence": 0.68
+   },
+   {
+    "id": "marketfeed",
+    "name": "marketfeed",
+    "tag": "Fintech",
+    "label": "Artificial Intelligence",
+    "confidence": 0.57
+   },
+   {
+    "id": "mudafy",
+    "name": "Mudafy",
+    "tag": "Real Estate and Construction",
+    "label": "Artificial Intelligence",
+    "confidence": 0.94
+   },
+   {
+    "id": "oto",
+    "name": "Oto",
+    "tag": "Healthcare",
+    "label": "Artificial Intelligence",
+    "confidence": 0.94
+   },
+   {
+    "id": "paymongo",
+    "name": "PayMongo",
+    "tag": "Fintech",
+    "label": "Artificial Intelligence",
+    "confidence": 0.91
+   },
+   {
+    "id": "sivo",
+    "name": "Sivo",
+    "tag": "Fintech",
+    "label": "Artificial Intelligence",
+    "confidence": 0.99
+   },
+   {
+    "id": "spenmo",
+    "name": "Spenmo",
+    "tag": "Fintech",
+    "label": "Artificial Intelligence",
+    "confidence": 0.96
+   }
+  ],
+  "dead": [
+   {
+    "id": "albedo",
+    "name": "Albedo",
+    "tag": "Industrials"
+   },
+   {
+    "id": "bemlo",
+    "name": "Bemlo",
+    "tag": "Healthcare"
+   },
+   {
+    "id": "blink-new",
+    "name": "Blink",
+    "tag": "B2B"
+   },
+   {
+    "id": "clau",
+    "name": "Clau",
+    "tag": "Real Estate and Construction"
+   },
+   {
+    "id": "jabu",
+    "name": "JABU",
+    "tag": "Fintech"
+   },
+   {
+    "id": "kubesail",
+    "name": "KubeSail",
+    "tag": "Consumer"
+   },
+   {
+    "id": "powder",
+    "name": "Powder",
+    "tag": "Fintech"
+   },
+   {
+    "id": "rethoric",
+    "name": "Rethoric",
+    "tag": "B2B"
+   },
+   {
+    "id": "serra",
+    "name": "Serra",
+    "tag": "B2B"
+   },
+   {
+    "id": "sirdab",
+    "name": "Sirdab",
+    "tag": "B2B"
+   },
+   {
+    "id": "splash-inc",
+    "name": "Splash Inc.",
+    "tag": "Industrials"
+   },
+   {
+    "id": "spruceid",
+    "name": "SpruceID",
+    "tag": "Government"
+   },
+   {
+    "id": "toko",
+    "name": "Toko",
+    "tag": "Education"
+   },
+   {
+    "id": "transastra-corporation",
+    "name": "TransAstra Corporation",
+    "tag": "Industrials"
+   }
+  ],
+  "redirected": [
+   {
+    "id": "gather-2",
+    "name": "Gather",
+    "tag": "Consumer"
+   }
+  ],
+  "unchanged_label": [],
+  "stale": 267
+ },
+ "run_b": {
+  "fintech": 81,
+  "now_ai": [
+   {
+    "id": "jabu",
+    "name": "JABU",
+    "tagged_at": "2022-05-25",
+    "confidence": 0.66,
+    "site_status": "dead",
+    "profile_changed": true
+   },
+   {
+    "id": "kosh",
+    "name": "Kosh",
+    "tagged_at": "2024-11-01",
+    "confidence": 0.64,
+    "site_status": "live",
+    "profile_changed": true
+   },
+   {
+    "id": "marketfeed",
+    "name": "marketfeed",
+    "tagged_at": "2024-02-19",
+    "confidence": 0.55,
+    "site_status": "live",
+    "profile_changed": true
+   },
+   {
+    "id": "maywood",
+    "name": "Maywood",
+    "tagged_at": "2026-06-14",
+    "confidence": 0.44,
+    "site_status": "live",
+    "profile_changed": false
+   },
+   {
+    "id": "paymongo",
+    "name": "PayMongo",
+    "tagged_at": "2024-04-22",
+    "confidence": 0.92,
+    "site_status": "live",
+    "profile_changed": true
+   },
+   {
+    "id": "sivo",
+    "name": "Sivo",
+    "tagged_at": "2022-09-04",
+    "confidence": 0.99,
+    "site_status": "live",
+    "profile_changed": true
+   },
+   {
+    "id": "spenmo",
+    "name": "Spenmo",
+    "tagged_at": "2021-06-08",
+    "confidence": 0.96,
+    "site_status": "live",
+    "profile_changed": true
+   }
+  ]
+ }
+}
