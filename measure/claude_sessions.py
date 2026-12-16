@@ -75,7 +75,8 @@ DEFAULT_LEAK_PATTERNS = (
     "companies.db",
     "tagreview",
     "mcp_server.py",
-    "/Users/haxoza/dev/projects/code-mode-demo",
+    # This checkout, wherever it is cloned.
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 )
 
 

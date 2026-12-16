@@ -100,3 +100,11 @@ run A should list it as dead, and run B should find it. The answers are in `meas
 tag needs a change only when the live profile changed since tagging and the new text classifies under another tag.
 Without that rule, classifying every stale company makes Jev disagree with the stored tag about 50 times, most of it
 noise such as Consumer against B2B. The agent runs on claude-sonnet-5-5 by default, for speed on stage.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). It does not cover the YC company data: the yc-oss mirror has no
+licence, so this repo commits only company slugs, names, websites and site status (in `data/` and the
+`measure/ground_truth_*.json` answers), and `data/build.py` downloads the descriptions on your machine. The data
+is altered for the demos: the "pivoted" profiles and some dead or redirected sites are planted (`data/build.py`,
+`data/demo1_planted.json`). They are invented and say nothing about the real companies.

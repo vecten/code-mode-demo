@@ -5,6 +5,9 @@ __pycache__/
 .pytest_cache/
 review_queue.jsonl
 runs/
+.DS_Store
+.claude/settings.local.json
+.claude/.cc-writes/
 
 # Generated locally from the unlicensed YC mirror: holds company descriptions, never commit
 data/raw/
