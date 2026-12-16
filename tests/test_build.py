@@ -1,4 +1,4 @@
-"""build.py on a small synthetic fixture: no network, no decisions-demo files."""
+"""build.py on a small synthetic fixture: no network, no downloaded snapshots."""
 
 from datetime import datetime, timezone
 
@@ -10,17 +10,19 @@ INDUSTRIES = ['B2B', 'Fintech', 'Consumer', 'Healthcare', 'Real Estate and Const
 
 
 def fixture(n=60):
-    companies, mirror = [], {}
+    """(slugs, profiles snapshot, sites snapshot), shaped like the yc-oss mirror rows build.py reads."""
+    slugs, profiles, sites = [], {}, {}
     for i in range(n):
         cid = f'co-{i:02d}'
-        companies.append({'id': cid, 'name': f'Company {i}', 'one_liner': f'One liner {i}.', 'long_description': f'Long\r\ndescription {i}, with a comma.',
-                          'yc_industry': INDUSTRIES[i % len(INDUSTRIES)], 'label': INDUSTRIES[i % len(INDUSTRIES)], 'tags': ['AI'], 'batch': 'Summer 2019'})
+        slugs.append(cid)
+        profiles[cid] = {'slug': cid, 'name': f'Company {i}', 'one_liner': f'One liner {i}.', 'long_description': f'Long\r\ndescription {i}, with a comma.',
+                         'industry': INDUSTRIES[i % len(INDUSTRIES)], 'tags': ['AI'], 'batch': 'Summer 2019'}
         if i == 7:
-            continue  # not in the mirror -> dropped
-        mirror[cid] = {'slug': cid, 'website': '' if i == 8 else f'https://www.company{i}.com/',
+            continue  # no site data -> dropped
+        sites[cid] = {'slug': cid, 'website': '' if i == 8 else f'https://www.company{i}.com/',
                        'status': {3: 'Inactive', 4: 'Acquired'}.get(i, 'Active'),
                        'launched_at': int(datetime(2019, 6, 1, tzinfo=timezone.utc).timestamp())}
-    return companies, mirror
+    return slugs, profiles, sites
 
 
 def test_rows_drop_missing_websites_and_keep_order():
@@ -91,3 +93,24 @@ def test_demo1_plant_makes_the_top_20_interesting(seed, monkeypatch):
     assert planted == build.demo1_plant(rows, {r['id']: build.base_status(r) for r in rows}, scores)  # deterministic
     profiles = build.build_profiles(rows, planted)
     assert all(profiles[c]['site_status'] == s for c, s in planted.items())
+
+
+def test_slug_list_skips_comments(tmp_path):
+    f = tmp_path / 'companies.txt'
+    f.write_text('# header\nalpha\n\nbeta\n')
+    assert build.load_slugs(f) == ['alpha', 'beta']
+
+
+def test_committed_inputs_are_consistent():
+    import json
+    slugs = build.load_slugs()
+    assert len(slugs) == 500 and len(set(slugs)) == 500
+    planted = json.loads(build.PLANTED_PATH.read_text())
+    assert set(planted) <= set(slugs) and set(planted.values()) <= {'dead', 'redirected'}
+
+
+def test_fetch_pins_every_snapshot_by_commit_and_hash():
+    import fetch
+    assert set(fetch.SNAPSHOTS) == {'profiles', 'sites'}
+    for commit, digest in fetch.SNAPSHOTS.values():
+        assert len(commit) == 40 and len(digest) == 64

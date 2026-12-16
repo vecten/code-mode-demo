@@ -1,7 +1,11 @@
-"""Build the demo data from the decisions-demo companies and the YC mirror. Everything it writes holds company
-descriptions from the unlicensed YC mirror, so all of it is gitignored and generated locally.
+"""Build the demo data from the YC companies listed in data/companies.txt. Everything it writes holds company
+descriptions from the unlicensed yc-oss mirror, so all of it is gitignored and generated locally.
 
-  uv run python data/build.py [COMPANIES_JSONL] [--refresh-mirror] [--ensure-demo1-dead]
+  uv run python data/build.py [--ensure-demo1-dead]
+
+Inputs: data/companies.txt (committed: 500 slugs) and two pinned mirror snapshots that data/fetch.py downloads
+into data/raw/ on first use: descriptions, industry and batch from one, website, status and launch date from the
+other.
 
 Writes:
   data/companies.db        SQLite table companies(id, name, website, description, tag, tagged_at)
@@ -9,8 +13,10 @@ Writes:
   demo1/companies.csv      id,name,website,description, in a fixed order
 
 Every choice is deterministic: "random" picks hash the company id, and dates count back from REF_DATE, not
-today. --ensure-demo1-dead reads data/scores_cache.json (written by measure/ground_truth.py demo1) and plants
-dead or redirected sites among the top-scored companies, so the "10 best live" answer differs from the top 10.
+today. --ensure-demo1-dead reads data/scores_cache.json (written by measure/ground_truth.py demo1), picks
+dead or redirected sites to plant among the top-scored companies, so the "10 best live" answer differs from the
+top 10, and saves the pick to data/demo1_planted.json. That file is committed: a plain build applies it, so a fresh
+clone gets the same planted sites without live scoring.
 """
 
 from __future__ import annotations
@@ -21,14 +27,15 @@ import hashlib
 import json
 import sqlite3
 import sys
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fetch  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_COMPANIES = ROOT.parent / 'decisions-demo' / 'data' / 'companies.jsonl'
-MIRROR_URL = 'https://yc-oss.github.io/api/companies/all.json'
-MIRROR_CACHE = ROOT / 'data' / 'raw' / 'yc_all.json'
+COMPANIES_LIST = ROOT / 'data' / 'companies.txt'
+PLANTED_PATH = ROOT / 'data' / 'demo1_planted.json'
 DB_PATH = ROOT / 'data' / 'companies.db'
 PROFILES_PATH = ROOT / 'data' / 'live_profiles.json'
 CSV_PATH = ROOT / 'demo1' / 'companies.csv'
@@ -52,18 +59,13 @@ def h(*parts: object) -> float:
 # --- inputs --------------------------------------------------------------------------------------------------------
 
 
-def load_companies(path: Path) -> list[dict]:
-    with open(path) as f:
-        return [json.loads(line) for line in f if line.strip()]
+def load_slugs(path: Path = COMPANIES_LIST) -> list[str]:
+    return [line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith('#')]
 
 
-def load_mirror(cache: Path = MIRROR_CACHE, refresh: bool = False) -> dict[str, dict]:
-    if refresh or not cache.exists():
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        print(f'downloading {MIRROR_URL} ...', file=sys.stderr)
-        with urllib.request.urlopen(MIRROR_URL, timeout=60) as resp:
-            cache.write_bytes(resp.read())
-    return {row['slug']: row for row in json.loads(cache.read_text())}
+def load_snapshot(name: str) -> dict[str, dict]:
+    """slug -> company, from one of the pinned mirror snapshots (downloaded on first use)."""
+    return {row['slug']: row for row in json.loads(fetch.fetch(name).read_text())}
 
 
 # --- rows ----------------------------------------------------------------------------------------------------------
@@ -83,7 +85,7 @@ def launch_date(company: dict, yc: dict) -> date:
 
 
 def pick_tag(company: dict) -> str:
-    return company.get('yc_industry') or company.get('label') or (company.get('tags') or ['Other'])[0]
+    return company.get('industry') or (company.get('tags') or ['Other'])[0]
 
 
 def tagged_at(cid: str, launched: date) -> date:
@@ -93,21 +95,21 @@ def tagged_at(cid: str, launched: date) -> date:
     return launched + timedelta(days=int(h(cid, 'tagged_at') * span))
 
 
-def build_rows(companies: list[dict], mirror: dict[str, dict]) -> list[dict]:
-    """Companies with a website in the mirror, in the input file's order."""
+def build_rows(slugs: list[str], profiles: dict[str, dict], sites: dict[str, dict]) -> list[dict]:
+    """Companies with a profile and a website, in the order of the slug list."""
     rows = []
-    for c in companies:
-        yc = mirror.get(c['id'])
-        if not yc or not (yc.get('website') or '').strip():
+    for slug in slugs:
+        c, yc = profiles.get(slug), sites.get(slug)
+        if not c or not yc or not (yc.get('website') or '').strip():
             continue
         launched = launch_date(c, yc)
         rows.append({
-            'id': c['id'],
+            'id': slug,
             'name': c['name'],
             'website': yc['website'].strip(),
             'description': clean(c.get('one_liner')) + '\n\n' + clean(c.get('long_description')),
             'tag': pick_tag(c),
-            'tagged_at': tagged_at(c['id'], launched).isoformat(),
+            'tagged_at': tagged_at(slug, launched).isoformat(),
             # not written to the DB; used for the profiles
             '_status': yc.get('status') or 'Active',
             '_launched': launched,
@@ -239,18 +241,18 @@ def write_json(obj: object, path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('companies', nargs='?', type=Path, default=DEFAULT_COMPANIES)
-    ap.add_argument('--refresh-mirror', action='store_true', help='download the YC mirror again')
-    ap.add_argument('--ensure-demo1-dead', action='store_true', help='plant dead sites in the Demo 1 top 20 (needs data/scores_cache.json)')
+    ap.add_argument('--ensure-demo1-dead', action='store_true',
+                    help='pick the Demo 1 planted sites again from data/scores_cache.json and save them to data/demo1_planted.json')
     args = ap.parse_args(argv)
 
-    rows = build_rows(load_companies(args.companies), load_mirror(refresh=args.refresh_mirror))
+    rows = build_rows(load_slugs(), load_snapshot('profiles'), load_snapshot('sites'))
     planted: dict[str, str] = {}
     if args.ensure_demo1_dead:
         statuses = {r['id']: base_status(r) for r in rows}
         planted = demo1_plant(rows, statuses, load_scores())
-    elif SCORES_CACHE.exists():
-        print('note: data/scores_cache.json exists; pass --ensure-demo1-dead to keep the Demo 1 planted dead sites', file=sys.stderr)
+        write_json(planted, PLANTED_PATH)
+    elif PLANTED_PATH.exists():
+        planted = json.loads(PLANTED_PATH.read_text())
     profiles = build_profiles(rows, planted)
 
     write_db(rows)
